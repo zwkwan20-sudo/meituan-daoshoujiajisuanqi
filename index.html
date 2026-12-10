@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外卖订单成本速算器 · 活动开关版</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="hd-in">
+    <div class="logo"><i></i><b>外卖订单成本速算器</b></div>
+    <span class="tip">每个活动独立开关 + 折叠</span>
+    <div class="presets">
+      <button data-preset="0">全部关闭</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="scheme-bar">
+    <div class="sb-l">
+      <span class="dot"></span><b>我的方案</b>
+      <span id="saveStatus">改动会自动保存；也可命名保存多套方案，随时加载或删除</span>
+    </div>
+    <div class="sb-r">
+      <select id="schemeSelect" class="sb-select" title="选择已保存的方案">
+        <option value="">选择已保存方案…</option>
+      </select>
+      <button class="sb-btn" id="btnLoad">加载</button>
+      <button class="sb-btn primary" id="btnSave">保存</button>
+      <button class="sb-btn" id="btnSaveAs">另存为新方案</button>
+      <button class="sb-btn danger" id="btnDel">删除</button>
+      <button class="sb-btn" id="btnReset">恢复默认</button>
+    </div>
+  </div>
+  <div class="grid">
+
+    <div>
+
+      <!-- 1 订单基础 -->
+      <div class="card" id="card-base">
+        <div class="cardhd" data-fold="base">
+          <span class="idx">1</span>
+          <span class="ttl">订单基础<small>A = 菜品原价 + 打包费</small></span>
+          <span class="right"><span class="val" id="roA">40.00</span><button class="fold" type="button">▾</button></span>
+        </div>
+        <div class="cardbd">
+          <div class="field">
+            <label>菜品原价合计 <span>菜单价 × 份数，未扣任何优惠（满减按此判门槛）</span></label>
+            <div class="val"><input type="number" id="x" value="35" step="0.01" min="0"><span class="unit">元</span></div>
+          </div>
+          <div class="field">
+            <label>打包费</label>
+            <div class="val"><input type="number" id="p" value="5" step="0.01" min="0"><span class="unit">元</span></div>
+          </div>
+          <div class="field">
+            <label>顾客端配送费 <span>顾客本应付的配送费，「免配」档按此计算</span></label>
+            <div class="val"><input type="number" id="cfee" value="3" step="0.5" min="0"><span class="unit">元</span></div>
+          </div>
+          <div class="field">
+            <label>配送距离 <span>步行导航实际距离，决定距离收费 E</span></label>
+            <div class="val"><input type="number" id="dist" value="2.5" step="0.1" min="0"><span class="unit">km</span></div>
+          </div>
+          <div class="field">
+            <label>配送时段 <span>决定履约配送费 G 的夜间附加</span></label>
+            <div class="val">
+              <select id="gs">
+                <option value="0">非夜间（不加收）</option>
+                <option value="0.5">00:00–02:00（+0.5）</option>
+                <option value="1">02:00–06:00（+1.0）</option>
+                <option value="0.3">22:00–24:00（+0.3）</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>佣金费率 <span>标准 6.0%</span></label>
+            <div class="val"><input type="number" id="rate" value="6" step="0.1" min="0"><span class="unit">%</span></div>
+          </div>
+          <div class="field">
+            <label>佣金保底</label>
+            <div class="val"><input type="number" id="floor" value="1.34" step="0.01" min="0"><span class="unit">元</span></div>
+          </div>
+          <div class="field">
+            <label>本单顾客身份</label>
+            <div class="val"><span class="chk"><input type="checkbox" id="isNew">门店新客</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 满减 -->
+      <div class="card" id="card-mj">
+        <div class="cardhd" data-fold="mj">
+          <span class="idx">2</span>
+          <span class="ttl">满减活动<span class="tag">B2-1</span><small>5 档阶梯</small></span>
+          <span class="right">
+            <span class="val" id="roMJ">0.00</span>
+            <label class="sw"><input type="checkbox" id="sw_mj" checked><i></i></label>
+            <button class="fold" type="button">▾</button>
+          </span>
+        </div>
+        <div class="cardbd">
+          <table class="ladder">
+            <thead><tr><th style="width:34px"></th><th>满（元）</th><th>减（元）</th></tr></thead>
+            <tbody>
+              <tr><td class="no">阶梯1</td><td><input type="number" id="th1t" value="30" step="1" min="0"></td><td><input type="number" id="th1v" value="3" step="0.5" min="0"></td></tr>
+              <tr><td class="no">阶梯2</td><td><input type="number" id="th2t" value="60" step="1" min="0"></td><td><input type="number" id="th2v" value="8" step="0.5" min="0"></td></tr>
+              <tr><td class="no">阶梯3</td><td><input type="number" id="th3t" value="100" step="1" min="0"></td><td><input type="number" id="th3v" value="15" step="0.5" min="0"></td></tr>
+              <tr><td class="no">阶梯4</td><td><input type="number" id="th4t" value="0" step="1" min="0"></td><td><input type="number" id="th4v" value="0" step="0.5" min="0"></td></tr>
+              <tr><td class="no">阶梯5</td><td><input type="number" id="th5t" value="0" step="1" min="0"></td><td><input type="number" id="th5v" value="0" step="0.5" min="0"></td></tr>
+            </tbody>
+          </table>
+          <div class="hint">门槛填 0 视为该档未启用；按菜品原价取最高命中档。满减与第二份半价等商品活动互斥。</div>
+        </div>
+      </div>
+
+      <!-- 3 新客立减 -->
+      <div class="card" id="card-nc">
+        <div class="cardhd" data-fold="nc">
+          <span class="idx">3</span>
+          <span class="ttl">门店新客立减<span class="tag">B2-2</span><small>仅新客首单</small></span>
+          <span class="right">
+            <span class="val" id="roNC">0.00</span>
+            <label class="sw"><input type="checkbox" id="sw_nc"><i></i></label>
+            <button class="fold" type="button">▾</button>
+          </span>
+        </div>
+        <div class="cardbd">
+          <div class="field"><label>减去金额 <span>非门店新客时为 0</span></label><div class="val"><input type="number" id="newCut" value="2" step="0.5" min="0"><span class="unit">元</span></div></div>
+        </div>
+      </div>
+
+      <!-- 4 店内领券 -->
+      <div class="card" id="card-shop">
+        <div class="cardhd" data-fold="shop">
+          <span class="idx">4</span>
+          <span class="ttl">店内领券<span class="tag">B3-1</span><small>最多 3 张券</small></span>
+          <span class="right">
+            <span class="val" id="roSHOP">0.00</span>
+            <label class="sw"><input type="checkbox" id="sw_shop" checked><i></i></label>
+            <button class="fold" type="button">▾</button>
+          </span>
+        </div>
+        <div class="cardbd">
+          <table class="ladder">
+            <thead><tr><th style="width:34px"></th><th>优惠金额（元）</th><th>使用门槛 满X可用（元）</th></tr></thead>
+            <tbody>
+              <tr><td class="no">券1</td><td><input type="number" id="s1v" value="2" step="0.5" min="0"></td><td><input type="number" id="s1t" value="0" step="1" min="0"></td></tr>
+              <tr><td class="no">券2</td><td><input type="number" id="s2v" value="0" step="0.5" min="0"></td><td><input type="number" id="s2t" value="0" step="1" min="0"></td></tr>
+              <tr><td class="no">券3</td><td><input type="number" id="s3v" value="0" step="0.5" min="0"></td><td><input type="number" id="s3t" value="0" step="1" min="0"></td></tr>
+            </tbody>
+          </table>
+          <div class="field">
+            <label>本单核销哪张 <span>一单只能用一张</span></label>
+            <div class="val">
+              <select id="sUse"><option value="0">不使用</option><option value="1">券1</option><option value="2">券2</option><option value="3">券3</option></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 收藏有礼 -->
+      <div class="card" id="card-fav">
+        <div class="cardhd" data-fold="fav">
+          <span class="idx">5</span>
+          <span class="ttl">收藏有礼<span class="tag">B3-2</span><small>仅新粉丝</small></span>
+          <span class="right">
+            <span class="val" id="roFAV">0.00</span>
+            <label class="sw"><input type="checkbox" id="sw_fav"><i></i></label>
+            <button class="fold" type="button">▾</button>
+          </span>
+        </div>
+        <div class="cardbd">
+          <div class="field"><label>券类型</label><div class="val"><select id="fType"><option value="shop">店铺券</option><option value="goods">商品券</option></select></div></div>
+          <div class="field"><label>券金额</label><div class="val"><input type="number" id="fv" value="3" step="0.5" min="0"><span class="unit">元</span></div></div>
+          <div class="field"><label>使用门槛</label><div class="val"><input type="number" id="ft" value="0" step="1" min="0"><span class="unit">元</span></div></div>
+          <div class="field"><label>本单核销</label><div class="val"><span class="chk"><input type="checkbox" id="fon" checked>使用</span></div></div>
+        </div>
+      </div>
+
+      <!-- 6 下单返券 -->
+      <div class="card" id="card-rbc">
+        <div class="cardhd" data-fold="rbc">
+          <span class="idx">6</span>
+          <span class="ttl">下单返券<span class="tag">B3-3</span><small>成本递延到下次核销</small></span>
+          <span class="right">
+            <span class="val" id="roRBC">0.00</span>
+            <label class="sw"><input type="checkbox" id="sw_rbc"><i></i></label>
+            <button class="fold" type="button">▾</button>
+          </span>
+        </div>
+        <div class="cardbd">
+          <div class="field"><label>返券方式</label><div class="val"><select id="rbMode"><option value="fixed">按固定额度</option><option value="ratio">按订单比例</option></select></div></div>
+          <div class="field"><label>返券条件 · 订单实付满 <span>未达标本单不返券，当单无成本</span></label><div class="val"><input type="number" id="rbCond" value="0" step="1" min="0"><span class="unit">元</span></div></div>
+          <div class="field"><label>返券金额 <span>固定额度模式</span></label><div class="val"><input type="number" id="rbAmt" value="5" step="0.5" min="0"><span class="unit">元</span></div></div>
+          <div class="field"><label>返券比例 <span>按订单比例模式</span></label><div class="val"><input type="number" id="rbRatio" value="10" step="1" min="0"><span class="unit">%</span></div></div>
+          <div class="field"><label>本单核销上一张返券 <span>勾选才产生成本</span></label><div class="val"><span class="chk"><input type="checkbox" id="ron" checked>使用</span></div></div>
+          <div class="field">
+            <label>返券面额 / 使用门槛</label>
+            <div class="val"><input type="number" id="rv" value="4" step="0.5" min="0" style="width:70px"><input type="number" id="rt" value="0" step="1" min="0" style="width:70px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7 集点返券 -->
+      <div class="card" id="card-pt">
+        <div class="cardhd" data-fold="pt">
+          <span class="idx">7</span>
+          <span class="ttl">集点返券<span class="tag">B3-4</span><small>集满 N 单发券</small></span>
+          <span class="right">
+            <span class="val" id="roPT">0.00</span>
+            <label class="sw"><input type="checkbox" id="sw_pt"><i></i></label>
+            <button class="fold" type="button">▾</button>
+          </span>
+        </div>
+        <div class="cardbd">
+          <div class="field"><label>返券条件 · 集满单数 <span>周期默认 30 日内</span></label><div class="val"><input type="number" id="pcN" value="5" step="1" min="1"><span class="unit">单</span></div></div>
+          <div class="field"><label>券类型</label><div class="val"><select id="pType"><option value="shop">店铺券</option><option value="goods">商品券</option></select></div></div>
+          <div class="field"><label>集点券面额</label><div class="val"><input type="number" id="pv" value="5" step="0.5" min="0"><span class="unit">元</span></div></div>
+          <div class="field"><label>使用门槛</label><div class="val"><input type="number" id="pt" value="0" step="1" min="0"><span class="unit">元</span></div></div>
+          <div class="field"><label>本单核销集点券</label><div class="val"><span class="chk"><input type="checkbox" id="pon" checked>使用</span></div></div>
+        </div>
+      </div>
+
+      <!-- 8 新阶梯神券 -->
+      <div class="card" id="card-new">
+        <div class="cardhd" data-fold="new">
+          <span class="idx">8</span>
+          <span class="ttl">新阶梯神券<span class="tag">B4-1</span><small>基础 + 三类追加</small></span>
+          <span class="right">
+            <span class="val" id="roI1">0.00</span>
+            <label class="sw"><input type="checkbox" id="sw_new" checked><i></i></label>
+            <button class="fold" type="button">▾</button>
+          </span>
+        </div>
+        <div class="cardbd">
+          <div class="field"><label>基础档位补贴 <span>按订单券前价自动匹配档位</span></label><div class="val"><span class="ro" id="roNB">9.00</span></div></div>
+          <button class="tbtn" type="button" id="ntBtn"><i>▸</i><span>基础档位表（9 档 · 门槛与补贴均可改）</span><b id="ntHit">—</b></button>
+          <div class="tierbox" id="ntBox" style="display:none">
+            <table class="ladder">
+              <thead><tr><th style="width:30px">档</th><th>门槛起（元）</th><th>商家补贴（元）</th><th style="width:80px">区间</th></tr></thead>
+              <tbody id="ntBody"></tbody>
+            </table>
+            <div class="hint" style="margin-top:6px">门槛按从低到高排列，订单券前价 ≥ 该档门槛即命中，取命中的最高档补贴。改完数值立即生效。</div>
+          </div>
+          <div class="field">
+            <label>门槛追加补贴模式 <span>部分门槛：只填低档，高档自动沿用</span></label>
+            <div class="val">
+              <select id="nThMode"><option value="none">不追加</option><option value="uniform">全部门槛统一追补</option><option value="byTier">按档位分别追补</option></select>
+            </div>
+          </div>
+          <div class="field" id="nUniRow">
+            <label>统一追补金额</label>
+            <div class="val"><input type="number" id="nAddT" value="0" step="0.5" min="0"><span class="unit">元</span></div>
+          </div>
+          <div id="nTierBox" style="display:none">
+            <div class="tiergrid">
+              <div class="cell"><span>&lt;20</span><input type="number" id="nT1" value="0" step="0.5" min="0"></div>
+              <div class="cell"><span>20–28</span><input type="number" id="nT2" value="0" step="0.5" min="0"></div>
+              <div class="cell"><span>28–38</span><input type="number" id="nT3" value="0" step="0.5" min="0"></div>
+              <div class="cell"><span>38–48</span><input type="number" id="nT4" value="0" step="0.5" min="0"></div>
+              <div class="cell"><span>48–58</span><input type="number" id="nT5" value="0" step="0.5" min="0"></div>
+              <div class="cell"><span>58–68</span><input type="number" id="nT6" value="0" step="0.5" min="0"></div>
+              <div class="cell"><span>68–88</span><input type="number" id="nT7" value="0" step="0.5" min="0"></div>
+              <div class="cell"><span>88–128</span><input type="number" id="nT8" value="0" step="0.5" min="0"></div>
+              <div class="cell"><span>≥128</span><input type="number" id="nT9" value="0" step="0.5" min="0"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>时段追加补贴 <span>只对当前命中时段生效</span></label>
+            <div class="val">
+              <span class="chk"><input type="checkbox" id="nTimeOn">开启</span>
+              <input type="number" id="nAddTime" value="0" step="0.5" min="0" style="width:78px"><span class="unit">元</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>本单时段 <span>5 个时段可分别设不同金额</span></label>
+            <div class="val">
+              <select id="nTimeSeg"><option>00:00–10:00</option><option selected>10:00–14:00</option><option>14:00–17:00</option><option>17:00–21:00</option><option>21:00–23:59</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>新客追加补贴 <span>与门槛、时段追加叠加</span></label>
+            <div class="val"><input type="number" id="nAddNew" value="0" step="0.5" min="0"><span class="unit">元</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9 日常神券红包 -->
+      <div class="card" id="card-daily">
+        <div class="cardhd" data-fold="daily">
+          <span class="idx">9</span>
+          <span class="ttl">日常神券红包<span class="tag">B4-2</span><small>膨胀 / 基础 二选一</small></span>
+          <span class="right">
+            <span class="val" id="roDAILY">0.00</span>
+            <label class="sw"><input type="checkbox" id="sw_daily"><i></i></label>
+            <button class="fold" type="button">▾</button>
+          </span>
+        </div>
+        <div class="cardbd">
+          <div class="field"><label>档位模式 <span>膨胀力度大；基础档封顶更稳</span></label>
+            <div class="val"><select id="dMode"><option value="expand">膨胀档位</option><option value="base">基础档位</option></select></div>
+          </div>
+          <div class="field" id="dBaseRow" style="display:none"><label>基础档位封顶补贴</label><div class="val"><input type="number" id="dbBase" value="3" step="0.5" min="0"><span class="unit">元</span></div></div>
+          <div class="field"><label>基础补贴 <span>按订单券前价自动匹配档位</span></label><div class="val"><span class="ro" id="roDB">0.00</span></div></div>
+          <button class="tbtn" type="button" id="dtBtn"><i>▸</i><span>膨胀档位表（3 档 · 门槛与补贴均可改）</span><b id="dtHit">—</b></button>
+          <div class="tierbox" id="dtBox" style="display:none">
+            <table class="ladder">
+              <thead><tr><th style="width:30px">档</th><th>门槛起（元）</th><th>商家补贴（元）</th><th style="width:80px">区间</th></tr></thead>
+              <tbody id="dtBody"></tbody>
+            </table>
+            <div class="hint" style="margin-top:6px">仅「膨胀档位」使用此表；「基础档位」直接取上方封顶金额。</div>
+          </div>
+          <div class="field"><label>全时段追加</label><div class="val"><input type="number" id="dAddAll" value="0" step="0.5" min="0"><span class="unit">元</span></div></div>
+          <div class="field">
+            <label>特殊时段追加 <span>命中时覆盖全时段追加</span></label>
+            <div class="val">
+              <span class="chk"><input type="checkbox" id="dTimeOn">开启</span>
+              <input type="number" id="dAddTime" value="0" step="0.5" min="0" style="width:78px"><span class="unit">元</span>
+            </div>
+          </div>
+          <div class="field"><label>本单时段</label>
+            <div class="val"><select id="dTimeSeg"><option>00:00–10:00</option><option selected>10:00–14:00</option><option>14:00–17:00</option><option>17:00–21:00</option><option>21:00–23:59</option></select></div>
+          </div>
+          <div class="field"><label>新客追加补贴</label><div class="val"><input type="number" id="dAddNew" value="0" step="0.5" min="0"><span class="unit">元</span></div></div>
+          <div class="hint"><b>互斥：</b>与上方新阶梯神券不会同时生效，系统取补贴更高那张。</div>
+        </div>
+      </div>
+
+      <!-- 10 减配送费 -->
+      <div class="card" id="card-dm">
+        <div class="cardhd" data-fold="dm">
+          <span class="idx">10</span>
+          <span class="ttl">减配送费<span class="tag">B5</span><small>三模式互斥</small></span>
+          <span class="right">
+            <span class="val" id="roI2">0.00</span>
+            <label class="sw"><input type="checkbox" id="sw_dm"><i></i></label>
+            <button class="fold" type="button">▾</button>
+          </span>
+        </div>
+        <div class="cardbd">
+          <div class="field">
+            <label>模式 <span>商家替顾客承担顾客端配送费</span></label>
+            <div class="val"><select id="dmMode"><option value="flat">统一立减</option><option value="dist">按距离减</option><option value="price">按价格满减</option></select></div>
+          </div>
+          <div id="dmFlat" class="field">
+            <label>立减金额（最高减）</label>
+            <div class="val"><input type="number" id="dmFlatV" value="3" step="0.5" min="0"><span class="unit">元</span></div>
+          </div>
+          <div id="dmDist" style="display:none">
+            <table class="ladder">
+              <thead><tr><th style="width:34px"></th><th>距离上限（km）</th><th>减配金额（元）</th></tr></thead>
+              <tbody>
+                <tr><td class="no">阶段1</td><td><input type="number" id="dl1t" value="1" step="0.1" min="0"></td><td><input type="number" id="dl1v" value="2" step="0.5" min="0"></td></tr>
+                <tr><td class="no">阶段2</td><td><input type="number" id="dl2t" value="2" step="0.1" min="0"></td><td><input type="number" id="dl2v" value="3" step="0.5" min="0"></td></tr>
+                <tr><td class="no">阶段3</td><td><input type="number" id="dl3t" value="3" step="0.1" min="0"></td><td><input type="number" id="dl3v" value="4" step="0.5" min="0"></td></tr>
+                <tr><td class="no">阶段4</td><td><input type="number" id="dl4t" value="5" step="0.1" min="0"></td><td><input type="number" id="dl4v" value="5" step="0.5" min="0"></td></tr>
+                <tr><td class="no">阶段5</td><td><input type="number" id="dl5t" value="99" step="0.1" min="0"></td><td><input type="number" id="dl5v" value="6" step="0.5" min="0"></td></tr>
+              </tbody>
+            </table>
+            <div class="hint">最后一档填最大配送距离；按顾客看到的预估距离匹配。</div>
+          </div>
+          <div id="dmPrice" style="display:none">
+            <table class="ladder">
+              <thead><tr><th style="width:34px"></th><th>原价满（元）</th><th>减配金额（元）</th><th style="width:74px">免配</th></tr></thead>
+              <tbody>
+                <tr><td class="no">阶梯1</td><td><input type="number" id="pl1t" value="0" step="1" min="0"></td><td><input type="number" id="pl1v" value="2" step="0.5" min="0"></td><td><span class="chk" style="font-size:11px"><input type="checkbox" id="pl1f">免配</span></td></tr>
+                <tr><td class="no">阶梯2</td><td><input type="number" id="pl2t" value="30" step="1" min="0"></td><td><input type="number" id="pl2v" value="3" step="0.5" min="0"></td><td><span class="chk" style="font-size:11px"><input type="checkbox" id="pl2f">免配</span></td></tr>
+                <tr><td class="no">阶梯3</td><td><input type="number" id="pl3t" value="50" step="1" min="0"></td><td><input type="number" id="pl3v" value="4" step="0.5" min="0"></td><td><span class="chk" style="font-size:11px"><input type="checkbox" id="pl3f">免配</span></td></tr>
+                <tr><td class="no">阶梯4</td><td><input type="number" id="pl4t" value="80" step="1" min="0"></td><td><input type="number" id="pl4v" value="5" step="0.5" min="0"></td><td><span class="chk" style="font-size:11px"><input type="checkbox" id="pl4f">免配</span></td></tr>
+                <tr><td class="no">阶梯5</td><td><input type="number" id="pl5t" value="120" step="1" min="0"></td><td><input type="number" id="pl5v" value="6" step="0.5" min="0"></td><td><span class="chk" style="font-size:11px"><input type="checkbox" id="pl5f">免配</span></td></tr>
+              </tbody>
+            </table>
+            <div class="hint">勾选「免配」的档位，补贴额取订单基础里填的<b>顾客端配送费</b>。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 11 履约费 -->
+      <div class="card" id="card-fee">
+        <div class="cardhd" data-fold="fee">
+          <span class="idx">11</span>
+          <span class="ttl">配送履约费 H（E+F+G）<small>平台必扣，不受活动影响</small></span>
+          <span class="right"><span class="val" id="roH">3.90</span><button class="fold" type="button">▾</button></span>
+        </div>
+        <div class="cardbd">
+          <div class="field"><label>E 距离收费 <span>0–3km 起步 3.9；超出每 0.1km 加 0.1</span></label><div class="val"><span class="ro" id="roE">3.90</span></div></div>
+          <div class="field"><label>F 价格收费 <span>按计费基数 C 分段</span></label><div class="val"><span class="ro" id="roF">0.00</span></div></div>
+          <div class="field"><label>G 时段收费</label><div class="val"><span class="ro" id="roG">0.00</span></div></div>
+          <div class="field"><label>计费基数 C <span>C = A − B</span></label><div class="val"><span class="ro" id="roC">0.00</span></div></div>
+        </div>
+      </div>
+
+      <!-- 12 成本 -->
+      <div class="card" id="card-cost">
+        <div class="cardhd" data-fold="cost">
+          <span class="idx">12</span>
+          <span class="ttl">成本与保本</span>
+          <span class="right"><span class="val" id="roMax">0.00</span><button class="fold" type="button">▾</button></span>
+        </div>
+        <div class="cardbd">
+          <div class="field"><label>本单菜品成本 <span>食材 + 包材等直接成本</span></label><div class="val"><input type="number" id="cost" value="0" step="0.5" min="0"><span class="unit">元</span></div></div>
+          <div class="field"><label>可再加补贴空间 ≈ <span>毛利归零前还能加多少优惠</span></label><div class="val"><span class="ro" id="roRoom2">0.00</span></div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 结果 -->
+    <div class="result">
+      <div class="hero">
+        <div class="lb">商家本单实收到手 K</div>
+        <div class="big"><span>¥</span><span id="outK">0.00</span></div>
+        <div class="row">
+          <div><span>总扣减（B+D+H）</span><b id="outPlat">0.00</b></div>
+          <div><span>扣减占商品小计</span><b id="outRate">0%</b></div>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="k">B 商家承担优惠</div><div class="v" id="outB">0.00</div></div>
+        <div class="kpi"><div class="k">D 平台佣金</div><div class="v" id="outD">0.00</div></div>
+        <div class="kpi"><div class="k">H 履约配送费</div><div class="v" id="outH">0.00</div></div>
+        <div class="kpi"><div class="k">B4+B5 营销补贴</div><div class="v" id="outSub">0.00</div></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="cardhd" style="cursor:default;padding:12px 16px 6px"><span class="ttl">结算明细（含公式）</span></div>
+        <div class="cardbd"><table class="detail" id="tbl"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="cardhd" style="cursor:default;padding:12px 16px 6px"><span class="ttl">本单生效活动</span></div>
+        <div class="cardbd"><div class="actlist" id="actlist"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="cardhd" style="cursor:default;padding:12px 16px 6px"><span class="ttl">演算过程</span></div>
+        <div class="cardbd"><div class="steps" id="steps"></div><div id="verdict"></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="foot">
+  演算模型口径：<b>B = B2 满减/新客立减 + B3 代金券 + B4 流量神券补贴 + B5 减配送费补贴</b>；<b>C = A − B</b>；D = MAX(C×6%, 1.34)；D/E/F/G 均按分向上取整（第 3 位起有尾数即进 1 分）；H = E+F+G 每单必扣；<b>K = A − B − D − H</b>。神券与顾客配送费补贴均归 B 类；平台红包由平台出资，不计入商家成本。实际扣费以平台账单结算为准。
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
